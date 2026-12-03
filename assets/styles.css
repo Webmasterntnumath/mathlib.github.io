@@ -195,3 +195,32 @@ textarea { min-height: 110px; resize: vertical; }
   .page-title { font-size: 24px; }
 }
 
+.progress-panel {
+  position: fixed; right: 20px; bottom: 20px; z-index: 1000;
+  width: 380px; max-width: calc(100vw - 32px);
+  background: #111827; color: #F9FAFB; border-radius: 14px;
+  padding: 16px 18px; box-shadow: 0 12px 32px rgba(0,0,0,.35); font-size: 13px;
+}
+.progress-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.progress-title { font-weight: 700; }
+.progress-stage { color: #9CA3AF; font-size: 12px; text-align: right; }
+.progress-row { display: flex; align-items: center; gap: 12px; }
+.progress-track { flex: 1; height: 16px; background: #374151; border-radius: 999px; overflow: hidden; }
+.progress-bar {
+  height: 100%; width: 0; border-radius: 999px;
+  background-image:
+    linear-gradient(45deg, rgba(255,255,255,.2) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.2) 50%, rgba(255,255,255,.2) 75%, transparent 75%),
+    linear-gradient(90deg, #65A30D, #A3E635);
+  background-size: 24px 24px, 100% 100%;
+  animation: progress-stripes 1s linear infinite;
+  transition: width .3s ease;
+}
+@keyframes progress-stripes { from { background-position: 0 0, 0 0; } to { background-position: 24px 0, 0 0; } }
+.progress-panel.ok .progress-bar { animation: none; }
+.progress-pct { min-width: 48px; text-align: right; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.progress-tip { margin-top: 12px; min-height: 20px; color: #D1D5DB; line-height: 1.5; opacity: 0; transition: opacity .3s; }
+.progress-tip.show { opacity: 1; }
+@media (max-width: 600px) {
+  .progress-panel { left: 16px; right: 16px; bottom: 16px; width: auto; max-width: none; }
+}
+

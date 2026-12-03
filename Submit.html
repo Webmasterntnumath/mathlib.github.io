@@ -248,15 +248,16 @@
             p.done('上傳完成');
             setBusy(false);
             document.getElementById('courseLink').href =
-              App.base + '?page=course&code=' + encodeURIComponent(uploadedCourse);
+              'course.html?code=' + encodeURIComponent(uploadedCourse);
             form.style.display = 'none';
             document.getElementById('done').style.display = 'block';
             window.scrollTo(0, 0);
           }, function (err) {
             p.fail();
             setBusy(false);
+            // 原：escapeHTML(document.body.dataset.baseUrl) + '?page=feedback'
             showMessage('<strong>上傳沒有完成</strong>' + escapeHTML(err.message) +
-              '<br>請確認資料後再試一次；若持續失敗，請到<a href="' + escapeHTML(document.body.dataset.baseUrl) + '?page=feedback">意見箱</a>回報。');
+              '<br>請確認資料後再試一次；若持續失敗，請到<a href="feedback.html">意見箱</a>回報。');
           });
       };
       reader.onerror = function () {

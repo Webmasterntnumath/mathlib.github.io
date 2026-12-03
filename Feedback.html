@@ -7,7 +7,7 @@
   <title>意見箱｜NTNU Math Archive</title>
   <link rel="stylesheet" href="assets/styles.css">
 </head>
-<body data-base-url="<?= webAppUrl ?>" data-course-code="<?= courseCode ?>">
+<body data-nav="feedback">
 
   <main class="narrow">
     <h1 class="page-title">意見箱</h1>
@@ -59,7 +59,7 @@
     var form = document.getElementById('form');
     var btn = document.getElementById('submitBtn');
     var message = document.getElementById('message');
-    var preset = document.body.dataset.courseCode;
+    var preset = App.param('code');
     if (preset) document.getElementById('course').value = preset;
 
     function show(text, type) {

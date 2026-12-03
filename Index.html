@@ -54,14 +54,14 @@
     }
   </style>
 </head>
-<body data-base-url="<?= webAppUrl ?>" data-course-code="<?= courseCode ?>" data-view="<?= view ?>">
+<body data-nav="home">
   <section class="hero">
     <div class="hero-label">學生自主維護・非官方網站</div>
     <h1>Past Exams of NTNU Math</h1>
     <p>此網站為學長姐收集之考古題彙編，為學術研究用途。<br>請維持老師的智慧財產權以及本網站的隱私性，切勿外傳。</p>
     <div class="hero-actions">
       <button class="btn" type="button" onclick="scrollToCourses()">查詢課程</button>
-      <a class="btn outline" href="<?= webAppUrl ?>?page=submit">上傳考古題</a>
+      <a class="btn outline" href="submit.html">上傳考古題</a>
     </div>
   </section>
 
@@ -109,8 +109,7 @@
 
   <script>
     var allCourses = [];
-    var baseUrl = document.body.dataset.baseUrl;
-    var initialView = document.body.dataset.view;
+    var initialView = App.param('view');
 
     function scrollToCourses() {
       document.getElementById('courses').scrollIntoView({ behavior: 'smooth' });
@@ -118,7 +117,7 @@
     }
 
     function courseUrl(code) {
-      return baseUrl + '?page=course&code=' + encodeURIComponent(code);
+      return 'course.html?code=' + encodeURIComponent(code);
     }
 
     function durationLabel(v) {
@@ -196,8 +195,7 @@
         var kw = document.getElementById('searchInput').value.trim();
         empty.innerHTML = keyword
           ? '<div class="state-title">找不到符合「' + escapeHTML(kw) + '」的課程。</div>' +
-            '請換個關鍵字，或確認科目代碼是否正確。如果這門課還沒收錄，歡迎到<a href="' +
-            escapeHTML(baseUrl) + '?page=feedback">意見箱</a>告訴我們。'
+            '請換個關鍵字，或確認科目代碼是否正確。如果這門課還沒收錄，歡迎到<a href="feedback.html">意見箱</a>告訴我們。'
           : allCourses.length === 0 ? '目前還沒有課程資料。' : '沒有符合篩選條件的課程。';
         empty.style.display = 'block';
       } else {
@@ -209,7 +207,7 @@
     document.getElementById('courseBody').addEventListener('click', function (e) {
       if (e.target.closest('a')) return;
       var row = e.target.closest('tr[data-url]');
-      if (row) window.top.location.href = row.getAttribute('data-url');
+      if (row) location.href = row.getAttribute('data-url');
     });
 
     document.getElementById('searchInput').addEventListener('input', renderCourses);

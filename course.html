@@ -48,11 +48,11 @@
     }
   </style>
 </head>
-<body data-base-url="<?= webAppUrl ?>" data-course-code="<?= courseCode ?>">
+<body data-nav="courses">
 
   <main>
     <div class="breadcrumb">
-      <a href="<?= webAppUrl ?>?view=courses">← 返回課程資料庫</a>
+      <a href="index.html?view=courses">← 返回課程資料庫</a>
     </div>
 
     <div id="loading" class="state">載入中…</div>
@@ -93,7 +93,7 @@
         </div>
 
         <p class="exam-footer" id="examFooter" style="display:none">
-          缺少某一年的考題，或檔案無法開啟？歡迎<a id="submitLink2" href="#">上傳補上</a>，或到<a href="<?= webAppUrl ?>?page=feedback">意見箱</a>回報。
+          缺少某一年的考題，或檔案無法開啟？歡迎<a id="submitLink2" href="#">上傳補上</a>，或到<a href="feedback.html">意見箱</a>回報。
         </p>
       </section>
     </div>
@@ -102,9 +102,8 @@
   <script src="assets/app.js"></script>
 
   <script>
-    var courseCode = document.body.dataset.courseCode;
-    var baseUrl = document.body.dataset.baseUrl;
-    var submitUrl = baseUrl + '?page=submit&code=' + encodeURIComponent(courseCode);
+    var courseCode = App.param('code');
+    var submitUrl = 'submit.html?code=' + encodeURIComponent(courseCode);
     document.getElementById('submitLink').href = submitUrl;
     document.getElementById('submitLink2').href = submitUrl;
 
@@ -117,7 +116,7 @@
       var box = document.getElementById('error');
       box.className = 'message error';
       box.innerHTML = escapeHTML(text) +
-        ' <a href="' + escapeHTML(baseUrl) + '?view=courses">返回課程資料庫</a>';
+        ' <a href="index.html?view=courses">返回課程資料庫</a>';
     }
 
     function loadCourse() {

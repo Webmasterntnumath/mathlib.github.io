@@ -21,7 +21,7 @@
     }
   </style>
 </head>
-<body data-base-url="<?= webAppUrl ?>" data-course-code="<?= courseCode ?>" data-view="<?= view ?>">
+<body data-nav="submit">
 
   <main class="narrow">
     <h1 class="page-title" style="margin-bottom:20px">上傳考古題</h1>
@@ -41,7 +41,7 @@
         <div class="field">
           <label for="course">課程 <span class="req">*</span></label>
           <select id="course" required><option value="">載入中…</option></select>
-          <div class="hint">找不到課程？可以先到<a href="<?= webAppUrl ?>?view=courses">課程資料庫</a>確認。</div>
+          <div class="hint">找不到課程？可以先到<a href="index.html?view=courses">課程資料庫</a>確認。</div>
         </div>
 
         <div class="row">
@@ -117,7 +117,7 @@
 
   <script>
     var MAX_FILE_SIZE = 25 * 1024 * 1024;
-    var presetCode = document.body.dataset.courseCode;
+    var presetCode = App.param('code');
 
     var form = document.getElementById('form');
     var courseSelect = document.getElementById('course');

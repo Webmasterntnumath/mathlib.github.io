@@ -10,7 +10,7 @@
     main.login { max-width: 420px; }
   </style>
 </head>
-<body data-base-url="<?= webAppUrl ?>" data-public="1">
+<body data-nav="" data-public="1">
 
   <main class="login">
     <h1 class="page-title">管理員登入</h1>
@@ -30,13 +30,12 @@
         <div id="message" class="message"></div>
       </form>
     </div>
-    <p style="margin-top:18px;font-size:13px"><a href="<?= webAppUrl ?>">← 返回首頁</a></p>
+    <p style="margin-top:18px;font-size:13px"><a href="index.html">← 返回首頁</a></p>
   </main>
 
   <script src="assets/app.js"></script>
 
   <script>
-    var baseUrl = document.body.dataset.baseUrl;
     var btn = document.getElementById('loginBtn');
     var message = document.getElementById('message');
 

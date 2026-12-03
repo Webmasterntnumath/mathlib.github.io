@@ -1,5 +1,5 @@
 // assets/app.js
-var GAS_API_URL = 'https://script.google.com/macros/s/AKfycbydZqzmlQPDbM0NZutIZbULSmqQj3sOlpG-NHY7yBtVdBtu-g0vKs3SLOPT5r9kSQDGAw/exec';
+var GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyyW0zon6TFo1CCiPT2sl6h3N4GH80yFtpDLbdwTvGxPUjBu1yUenBnVP7TYuP8IHzvHQ/exec';
 
 // 1. 模擬 google.script.run（credentials: 'omit' 徹底避開 Google 多帳號衝突）
 (function () {

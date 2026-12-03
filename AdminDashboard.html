@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>網站管理｜NTNU Math Archive</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <style>
+    .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .invite { color: var(--muted); font-size: 13px; }
+    .invite code { background: var(--soft); color: var(--navy); padding: 2px 8px; border-radius: 5px; font-size: 14px; }
+    .sections { display: flex; gap: 8px; margin: 6px 0 14px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
+    .tab {
+      border: 1px solid var(--border); background: #fff; color: #475569; border-radius: 999px;
+      padding: 7px 14px; font-size: 13px; font-family: inherit; cursor: pointer;
+    }
+    .tab.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .table-container { background: #fff; border: 1px solid var(--border); border-radius: 12px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 820px; }
+    th { background: #F0F3F9; text-align: left; padding: 12px 14px; font-size: 13px; color: #526078; white-space: nowrap; }
+    td { padding: 12px 14px; border-top: 1px solid var(--border); font-size: 13px; vertical-align: top; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .status { font-size: 12px; padding: 3px 9px; border-radius: 5px; white-space: nowrap; }
+    .status.on { background: var(--green-bg); color: var(--green); }
+    .status.off { background: #F1F5F9; color: #64748B; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    #search { max-width: 320px; margin-bottom: 14px; }
+  </style>
+</head>
+<body data-base-url="<?= webAppUrl ?>">
+
+  <main>
+    <div class="top">
+      <div>
+        <h1 class="page-title">網站管理</h1>
+        <p class="invite">目前的註冊邀請碼：<code id="invite">…</code>（到試算表 Settings 工作表修改；清空代表暫停註冊）</p>
+      </div>
+    </div>
+
+    <div class="notice">同學上傳的考古題會直接公開。發現不清楚、重複、含個人資料或不適合公開的檔案，請把它下架；下架後一般使用者看不到，也無法下載，之後可以再恢復。</div>
+
+    <div class="sections" id="sections">
+      <button class="tab active" data-section="exams" type="button">考古題</button>
+      <button class="tab" data-section="users" type="button">使用者</button>
+    </div>
+
+    <div class="tabs" id="tabs"></div>
+    <input type="search" id="search" placeholder="搜尋課程、上傳者或帳號">
+
+    <div id="message" class="message"></div>
+
+    <div class="table-container">
+      <div id="loading" class="state" style="border:0">載入中…</div>
+      <table id="table" style="display:none">
+        <thead id="head"></thead>
+        <tbody id="body"></tbody>
+      </table>
+      <div id="empty" class="state" style="display:none;border:0"></div>
+    </div>
+  </main>
+
+  <script src="assets/app.js"></script>
+
+  <script>
+    var adminToken = sessionStorage.getItem('nmaAdminToken');
+    if (!adminToken) App.gate('adminLogin', '請先以管理者身分登入', '這個頁面只有管理者可以使用。', '前往管理者登入');
+
+    var data = { exams: [], users: [] };
+    var section = 'exams';
+    var filter = { exams: '已上架', users: '' };
+    var message = document.getElementById('message');
+
+    var FILTERS = {
+      exams: ['已上架', '已下架', ''],
+      users: ['', '使用中', '已停用']
+    };
+
+    function show(text, type) {
+      message.textContent = text;
+      message.className = 'message ' + type;
+    }
+
+    function call(fn, args, ok) {
+      var runner = google.script.run
+        .withSuccessHandler(ok)
+        .withFailureHandler(function (err) {
+          if (/登入|權限/.test(err.message)) {
+            alert(err.message);
+            sessionStorage.removeItem('nmaAdminToken');
+            App.gate('adminLogin', '請先以管理者身分登入', '這個頁面只有管理者可以使用。', '前往管理者登入');
+            return;
+          }
+          show('操作沒有完成，請重新整理後再試一次。（' + err.message + '）', 'error');
+        });
+      runner[fn].apply(runner, [adminToken].concat(args || []));
+    }
+
+    function loadAll() {
+      var pending = 2;
+      function doneOne() {
+        if (--pending === 0) { document.getElementById('loading').style.display = 'none'; render(); }
+      }
+      call('getAdminExams', [], function (rows) { data.exams = rows || []; doneOne(); });
+      call('getAdminUsers', [], function (rows) { data.users = rows || []; doneOne(); });
+      call('getInviteCode', [], function (code) {
+        document.getElementById('invite').textContent = code || '（未設定，目前暫停註冊）';
+      });
+    }
+
+    function matches(item) {
+      var kw = document.getElementById('search').value.trim().toLowerCase();
+      if (!kw) return true;
+      return JSON.stringify(item).toLowerCase().indexOf(kw) !== -1;
+    }
+
+    function render() {
+      var items = data[section];
+      var f = filter[section];
+
+      document.getElementById('tabs').innerHTML = FILTERS[section].map(function (name) {
+        var n = items.filter(function (i) { return !name || i.status === name; }).length;
+        return '<button class="tab' + (name === f ? ' active' : '') + '" data-filter="' + name +
+          '" type="button">' + (name || '全部') + ' ' + n + '</button>';
+      }).join('');
+
+      var list = items.filter(function (i) { return (!f || i.status === f) && matches(i); });
+      document.getElementById('table').style.display = list.length ? 'table' : 'none';
+      var empty = document.getElementById('empty');
+      empty.style.display = list.length ? 'none' : 'block';
+      empty.textContent = '這個分類下沒有資料。';
+
+      if (section === 'exams') {
+        document.getElementById('head').innerHTML =
+          '<tr><th>考題</th><th>上傳者</th><th>上傳時間</th><th>狀態</th><th>操作</th></tr>';
+        document.getElementById('body').innerHTML = list.map(function (i) {
+          var on = i.status === '已上架';
+          return '<tr>' +
+            '<td><b>' + escapeHTML(i.courseName || '（課程不存在）') + '</b>' +
+              '<div class="muted">' + escapeHTML(i.courseCode) + '・' + escapeHTML(i.academicYear) +
+              ' 學年度・' + escapeHTML(i.semester) + '・' + escapeHTML(i.examType) +
+              (i.professor ? '・' + escapeHTML(i.professor) : '') + '</div>' +
+              (i.notes ? '<div class="muted">備註：' + escapeHTML(i.notes) + '</div>' : '') + '</td>' +
+            '<td>' + escapeHTML(i.uploadedBy || '—') + '</td>' +
+            '<td>' + escapeHTML(i.uploadedAt || '—') + '</td>' +
+            '<td><span class="status ' + (on ? 'on' : 'off') + '">' + escapeHTML(i.status) + '</span></td>' +
+            '<td><div class="actions">' +
+              '<button class="btn light small" data-download="' + escapeHTML(i.examId) + '">下載</button>' +
+              (on
+                ? '<button class="btn danger small" data-takedown="' + escapeHTML(i.examId) + '">下架</button>'
+                : '<button class="btn small" data-restore="' + escapeHTML(i.examId) + '">恢復上架</button>') +
+            '</div></td>' +
+          '</tr>';
+        }).join('');
+      } else {
+        document.getElementById('head').innerHTML =
+          '<tr><th>帳號</th><th>顯示名稱</th><th>註冊時間</th><th>最後登入</th><th>上傳數</th><th>狀態</th><th>操作</th></tr>';
+        document.getElementById('body').innerHTML = list.map(function (u) {
+          var on = u.status === '使用中';
+          return '<tr>' +
+            '<td><b>' + escapeHTML(u.username) + '</b></td>' +
+            '<td>' + escapeHTML(u.displayName) + '</td>' +
+            '<td>' + escapeHTML(u.createdAt || '—') + '</td>' +
+            '<td>' + escapeHTML(u.lastLogin || '—') + '</td>' +
+            '<td>' + escapeHTML(u.uploads) + '</td>' +
+            '<td><span class="status ' + (on ? 'on' : 'off') + '">' + escapeHTML(u.status) + '</span></td>' +
+            '<td><div class="actions">' +
+              (on
+                ? '<button class="btn danger small" data-disable="' + escapeHTML(u.username) + '">停用</button>'
+                : '<button class="btn small" data-enable="' + escapeHTML(u.username) + '">啟用</button>') +
+            '</div></td>' +
+          '</tr>';
+        }).join('');
+      }
+    }
+
+    function setExam(id, status) {
+      var text = status === '已下架'
+        ? '確定下架這份考題？下架後一般使用者看不到，也無法下載。'
+        : '確定恢復上架？恢復後會重新出現在課程頁面。';
+      if (!confirm(text)) return;
+      call('setExamStatus', [id, status], function (res) {
+        data.exams.forEach(function (e) { if (e.examId === id) e.status = res.status; });
+        show(status === '已下架' ? '已下架。' : '已恢復上架。', 'success');
+        render();
+      });
+    }
+
+    function setUser(username, active) {
+      var text = active
+        ? '確定啟用「' + username + '」？'
+        : '確定停用「' + username + '」？停用後這個帳號無法登入，已上傳的考題不受影響。';
+      if (!confirm(text)) return;
+      call('setUserStatus', [username, active], function (res) {
+        data.users.forEach(function (u) { if (u.username === username) u.status = res.status; });
+        show(active ? '已啟用。' : '已停用。', 'success');
+        render();
+      });
+    }
+
+    document.getElementById('sections').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-section]');
+      if (!b) return;
+      section = b.getAttribute('data-section');
+      document.querySelectorAll('#sections .tab').forEach(function (t) {
+        t.classList.toggle('active', t === b);
+      });
+      render();
+    });
+
+    document.getElementById('tabs').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-filter]');
+      if (!b) return;
+      filter[section] = b.getAttribute('data-filter');
+      render();
+    });
+
+    document.getElementById('search').addEventListener('input', render);
+
+    document.getElementById('body').addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.download) App.download(b.dataset.download, b);
+      if (b.dataset.takedown) setExam(b.dataset.takedown, '已下架');
+      if (b.dataset.restore) setExam(b.dataset.restore, '已上架');
+      if (b.dataset.disable) setUser(b.dataset.disable, false);
+      if (b.dataset.enable) setUser(b.dataset.enable, true);
+    });
+
+    if (adminToken) loadAll();
+  </script>
+</body>
+</html>

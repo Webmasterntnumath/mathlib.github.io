@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>課程資料｜NTNU Math Archive</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <style>
+    main { max-width: 1000px; }
+    .breadcrumb { color: var(--muted); font-size: 13px; margin-bottom: 22px; }
+    .breadcrumb a { text-decoration: none; }
+
+    .course-header { background: var(--navy); color: #fff; padding: 34px; border-radius: 14px; }
+    .course-code { color: #B9C9E8; font-size: 13px; letter-spacing: 1px; }
+    .course-header h1 { font-size: 30px; margin: 10px 0 4px; }
+    .course-header .english-name { color: #CBD5E8; font-size: 14px; }
+    .course-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+    .course-tags .tag { background: #fff; color: var(--navy); }
+
+    .section { margin-top: 38px; }
+    .info-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .info-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; }
+    .info-label { color: var(--muted); font-size: 13px; }
+    .info-value { font-size: 19px; font-weight: 700; margin-top: 6px; }
+
+    .exam-list { display: grid; gap: 12px; }
+    .exam-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 20px 22px;
+      display: flex; justify-content: space-between; align-items: center; gap: 18px;
+    }
+    .exam-card h3 { margin: 0 0 4px; font-size: 16px; }
+    .exam-meta { color: var(--muted); font-size: 13px; }
+    .exam-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .exam-footer { color: var(--muted); font-size: 13px; margin-top: 16px; }
+    .prof-filter { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .prof-filter button {
+      border: 1px solid var(--border); background: #fff; color: #475569; border-radius: 999px;
+      padding: 7px 14px; font-size: 13px; font-family: inherit; cursor: pointer;
+    }
+    .prof-filter button.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+
+    @media (max-width: 760px) {
+      .course-header { padding: 24px; }
+      .course-header h1 { font-size: 24px; }
+      .info-grid { grid-template-columns: repeat(2, 1fr); }
+      .exam-card { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body data-base-url="<?= webAppUrl ?>" data-course-code="<?= courseCode ?>">
+
+  <main>
+    <div class="breadcrumb">
+      <a href="<?= webAppUrl ?>?view=courses">← 返回課程資料庫</a>
+    </div>
+
+    <div id="loading" class="state">載入中…</div>
+    <div id="error" class="message"></div>
+
+    <div id="courseContent" style="display:none">
+      <section class="course-header">
+        <div class="course-code" id="courseCode"></div>
+        <h1 id="courseName"></h1>
+        <div class="english-name" id="courseNameEn"></div>
+        <div class="course-tags" id="courseTags"></div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">課程資訊</h2>
+        <div class="info-grid">
+          <div class="info-card"><div class="info-label">類別</div><div class="info-value" id="requirement">—</div></div>
+          <div class="info-card"><div class="info-label">授課教師</div><div class="info-value" id="professors">尚無資料</div></div>
+          <div class="info-card"><div class="info-label">學分（上／下）</div><div class="info-value" id="credits">—</div></div>
+          <div class="info-card"><div class="info-label">開課學制</div><div class="info-value" id="duration">—</div></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">考古題</h2>
+        <p class="section-description">依學年度由新到舊排列，點選即可下載 PDF。</p>
+
+        <div id="examLoading" class="state">載入中…</div>
+        <div id="profFilter" class="prof-filter" style="display:none"></div>
+        <div id="examList" class="exam-list"></div>
+
+        <div id="examEmpty" class="state" style="display:none">
+          <div class="state-title">這門課目前還沒有公開的考古題</div>
+          如果你修過這門課、手上有考題，歡迎上傳，之後修課的同學就能參考。
+          <div style="margin-top:18px">
+            <a class="btn" id="submitLink" href="#">上傳考古題</a>
+          </div>
+        </div>
+
+        <p class="exam-footer" id="examFooter" style="display:none">
+          缺少某一年的考題，或檔案無法開啟？歡迎<a id="submitLink2" href="#">上傳補上</a>，或到<a href="<?= webAppUrl ?>?page=feedback">意見箱</a>回報。
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <script src="assets/app.js"></script>
+
+  <script>
+    var courseCode = document.body.dataset.courseCode;
+    var baseUrl = document.body.dataset.baseUrl;
+    var submitUrl = baseUrl + '?page=submit&code=' + encodeURIComponent(courseCode);
+    document.getElementById('submitLink').href = submitUrl;
+    document.getElementById('submitLink2').href = submitUrl;
+
+    function durationLabel(v) {
+      return v === '全' ? '全學年' : v === '半' ? '單學期' : (v || '—');
+    }
+
+    function showError(text) {
+      document.getElementById('loading').style.display = 'none';
+      var box = document.getElementById('error');
+      box.className = 'message error';
+      box.innerHTML = escapeHTML(text) +
+        ' <a href="' + escapeHTML(baseUrl) + '?view=courses">返回課程資料庫</a>';
+    }
+
+    function loadCourse() {
+      if (!courseCode) { showError('網址缺少課程代碼。'); return; }
+
+      App.run('getCourseByCode', [courseCode], function (c) {
+          if (!c) { showError('找不到這門課程（' + courseCode + '）。'); return; }
+
+          document.getElementById('loading').style.display = 'none';
+          document.getElementById('courseContent').style.display = 'block';
+          document.title = c.courseName + '｜NTNU Math Archive';
+
+          document.getElementById('courseCode').textContent = c.courseCode;
+          document.getElementById('courseName').textContent = c.courseName;
+          document.getElementById('courseNameEn').textContent = c.courseNameEn || '';
+          document.getElementById('requirement').textContent = c.requirement || '—';
+          document.getElementById('professors').textContent =
+            (c.professors && c.professors.length) ? c.professors.join('、') : '尚無資料';
+          document.getElementById('credits').textContent = c.fallCredits + '／' + c.springCredits;
+          document.getElementById('duration').textContent = durationLabel(c.duration);
+          document.getElementById('courseTags').innerHTML =
+            '<span class="tag">' + escapeHTML(c.requirement) + '</span>' +
+            '<span class="tag">' + escapeHTML(durationLabel(c.duration)) + '</span>';
+
+          loadExams();
+        }, function (err) {
+          showError('資料載入失敗，請重新整理頁面。（' + err.message + '）');
+        });
+    }
+
+    function loadExams() {
+      App.run('getExamsByCourse', [courseCode], function (exams) {
+          document.getElementById('examLoading').style.display = 'none';
+          exams = Array.isArray(exams) ? exams : [];
+          if (exams.length === 0) {
+            document.getElementById('examEmpty').style.display = 'block';
+            return;
+          }
+          renderExams(exams);
+          document.getElementById('examFooter').style.display = 'block';
+        }, function (err) {
+          document.getElementById('examLoading').style.display = 'none';
+          var box = document.getElementById('examList');
+          box.innerHTML = '<div class="message error">考古題載入失敗，請重新整理頁面。（' +
+            escapeHTML(err.message) + '）</div>';
+        });
+    }
+
+    function downloadButton(examId) {
+      return '<button class="btn small" type="button" data-exam="' + escapeHTML(examId) + '">下載 PDF</button>';
+    }
+
+    document.getElementById('examList').addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-exam]');
+      if (b) App.download(b.getAttribute('data-exam'), b);
+    });
+
+    // 依授課教師篩選
+    var allExams = [];
+    var profFilter = '';
+    var NO_PROF = '未標示';
+
+    function profOf(e) { return e.professor || NO_PROF; }
+
+    function renderFilter() {
+      var counts = {};
+      var order = [];
+      allExams.forEach(function (e) {
+        var p = profOf(e);
+        if (!counts[p]) { counts[p] = 0; order.push(p); }
+        counts[p]++;
+      });
+      // 已標示的老師依出現順序排列，「未標示」放最後
+      order.sort(function (a, b) { return (a === NO_PROF) - (b === NO_PROF); });
+      var box = document.getElementById('profFilter');
+      if (order.length < 2) { box.style.display = 'none'; return; }
+      box.style.display = 'flex';
+      box.innerHTML = [''].concat(order).map(function (p) {
+        return '<button type="button" data-prof="' + escapeHTML(p) + '" class="' + (p === profFilter ? 'active' : '') + '">' +
+          escapeHTML(p || '全部') + ' ' + (p ? counts[p] : allExams.length) + '</button>';
+      }).join('');
+    }
+
+    document.getElementById('profFilter').addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-prof]');
+      if (!b) return;
+      profFilter = b.getAttribute('data-prof');
+      renderFilter();
+      renderExams();
+    });
+
+    function renderExams(exams) {
+      if (exams) { allExams = exams; renderFilter(); }
+      var list = allExams.filter(function (e) { return !profFilter || profOf(e) === profFilter; });
+      document.getElementById('examList').innerHTML = list.map(function (e) {
+        return '<div class="exam-card">' +
+          '<div>' +
+            '<h3>' + escapeHTML(e.academicYear) + ' 學年度・' + escapeHTML(e.semester) +
+              '・' + escapeHTML(e.examType) + '</h3>' +
+            '<div class="exam-meta">授課教師：' + escapeHTML(profOf(e)) + '</div>' +
+            (e.notes ? '<div class="exam-meta">' + escapeHTML(e.notes) + '</div>' : '') +
+          '</div>' +
+          '<div class="exam-actions">' +
+            (e.hasFile ? downloadButton(e.examId) : '') +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    window.addEventListener('load', loadCourse);
+  </script>
+</body>
+</html>

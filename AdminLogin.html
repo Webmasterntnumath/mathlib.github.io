@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>管理員登入｜NTNU Math Archive</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <style>
+    main.login { max-width: 420px; }
+  </style>
+</head>
+<body data-base-url="<?= webAppUrl ?>" data-public="1">
+
+  <main class="login">
+    <h1 class="page-title">管理員登入</h1>
+    <p class="page-intro">此頁面僅供平台管理者使用。管理員帳號由資料庫管理者設定，不開放註冊。</p>
+
+    <div class="card">
+      <form id="form" novalidate>
+        <div class="field">
+          <label for="username">帳號</label>
+          <input id="username" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="password">密碼</label>
+          <input id="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn block" type="submit" id="loginBtn">登入</button>
+        <div id="message" class="message"></div>
+      </form>
+    </div>
+    <p style="margin-top:18px;font-size:13px"><a href="<?= webAppUrl ?>">← 返回首頁</a></p>
+  </main>
+
+  <script src="assets/app.js"></script>
+
+  <script>
+    var baseUrl = document.body.dataset.baseUrl;
+    var btn = document.getElementById('loginBtn');
+    var message = document.getElementById('message');
+
+    // 已登入就直接進後台
+    if (sessionStorage.getItem('nmaAdminToken')) {
+      google.script.run
+        .withSuccessHandler(function () { App.go('admin', '登入成功'); })
+        .withFailureHandler(function () { sessionStorage.removeItem('nmaAdminToken'); })
+        .verifyAdminSession(sessionStorage.getItem('nmaAdminToken'));
+    }
+
+    document.getElementById('form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var username = document.getElementById('username').value.trim();
+      var password = document.getElementById('password').value;
+      if (!username || !password) {
+        message.textContent = '請輸入帳號及密碼。';
+        message.className = 'message error';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = '登入中…';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          sessionStorage.setItem('nmaAdminToken', res.token);
+          sessionStorage.setItem('nmaAdminName', res.displayName);
+          App.go('admin', '登入成功');
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.textContent = '登入';
+          message.textContent = err.message;
+          message.className = 'message error';
+        })
+        .loginAdmin({ username: username, password: password });
+    });
+  </script>
+</body>
+</html>

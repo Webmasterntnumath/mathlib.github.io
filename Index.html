@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Past Exams of NTNU Math</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <style>
+    .hero {
+      background: var(--navy);
+      color: #fff;
+      text-align: center;
+      padding: 60px 20px 68px;
+    }
+    .hero-label { color: #B9C9E8; letter-spacing: 2px; font-size: 12px; }
+    .hero h1 { font-size: clamp(30px, 5vw, 44px); margin: 14px 0 10px; }
+    .hero p { color: #CBD5E8; margin: 0 auto; max-width: 560px; }
+    .hero-actions { margin-top: 26px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .hero .btn { background: #fff; color: var(--navy); }
+    .hero .btn:hover { background: #E4EAF6; }
+    .hero .btn.outline { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.45); }
+    .hero .btn.outline:hover { background: rgba(255,255,255,.08); }
+
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 26px; }
+    .stat-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 18px 22px; }
+    .stat-number { color: var(--navy); font-size: 27px; font-weight: 700; }
+    .stat-label { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+    .filter-panel { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+    #searchInput { flex: 1; min-width: 220px; }
+    .filter-panel select { width: auto; min-width: 150px; }
+
+    #resultCount { color: var(--muted); font-size: 13px; margin: 14px 0; }
+
+    .table-container { background: #fff; border: 1px solid var(--border); border-radius: 12px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: #F0F3F9; text-align: left; padding: 14px 16px; font-size: 13px; color: #526078; white-space: nowrap; }
+    td { padding: 14px 16px; border-top: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover td { background: #F8FAFF; }
+    .course-code { color: var(--blue); font-weight: 700; white-space: nowrap; }
+    .course-link { color: var(--text); text-decoration: none; font-weight: 650; }
+    .course-link:hover { color: var(--blue); text-decoration: underline; }
+    .english-name { color: var(--muted); font-size: 11px; margin-top: 3px; }
+    .num { white-space: nowrap; color: #475569; }
+
+    @media (max-width: 760px) {
+      .stats { gap: 8px; }
+      .stat-card { padding: 14px; }
+      .stat-number { font-size: 22px; }
+      .filter-panel select { flex: 1; }
+      .col-extra { display: none; }
+    }
+  </style>
+</head>
+<body data-base-url="<?= webAppUrl ?>" data-course-code="<?= courseCode ?>" data-view="<?= view ?>">
+  <section class="hero">
+    <div class="hero-label">學生自主維護・非官方網站</div>
+    <h1>Past Exams of NTNU Math</h1>
+    <p>此網站為學長姐收集之考古題彙編，為學術研究用途。<br>請維持老師的智慧財產權以及本網站的隱私性，切勿外傳。</p>
+    <div class="hero-actions">
+      <button class="btn" type="button" onclick="scrollToCourses()">查詢課程</button>
+      <a class="btn outline" href="<?= webAppUrl ?>?page=submit">上傳考古題</a>
+    </div>
+  </section>
+
+  <main>
+    <h2 class="section-title" id="courses">課程資料庫</h2>
+    <p class="section-description">
+      搜尋科目代碼或課程名稱，點選課程查看已公開的考古題。目前收錄的考題仍不完整，找不到需要的資料時，歡迎上傳。
+    </p>
+
+    <section class="stats">
+      <div class="stat-card"><div class="stat-number" id="totalCount">--</div><div class="stat-label">全部課程</div></div>
+      <div class="stat-card"><div class="stat-number" id="requiredCount">--</div><div class="stat-label">必修課程</div></div>
+      <div class="stat-card"><div class="stat-number" id="electiveCount">--</div><div class="stat-label">選修課程</div></div>
+    </section>
+
+    <section class="filter-panel">
+      <input type="search" id="searchInput" placeholder="輸入科目代碼或課程名稱，例如：線性代數" aria-label="搜尋課程">
+      <select id="requirementFilter" aria-label="必選修"><option value="">全部必選修</option></select>
+      <select id="durationFilter" aria-label="開課學制"><option value="">全部開課學制</option></select>
+    </section>
+
+    <div id="resultCount">載入中…</div>
+    <div id="error" class="message"></div>
+
+    <div class="table-container">
+      <div id="loading" class="state" style="border:0">載入中…</div>
+      <table id="courseTable" style="display:none">
+        <thead>
+          <tr>
+            <th>科目代碼</th>
+            <th>課程名稱</th>
+            <th>類別</th>
+            <th class="col-extra">開課學制</th>
+            <th class="col-extra">學分（上／下）</th>
+            <th class="col-extra">時數（上／下）</th>
+          </tr>
+        </thead>
+        <tbody id="courseBody"></tbody>
+      </table>
+      <div id="empty" class="state" style="display:none;border:0"></div>
+    </div>
+  </main>
+
+  <script src="assets/app.js"></script>
+
+  <script>
+    var allCourses = [];
+    var baseUrl = document.body.dataset.baseUrl;
+    var initialView = document.body.dataset.view;
+
+    function scrollToCourses() {
+      document.getElementById('courses').scrollIntoView({ behavior: 'smooth' });
+      document.getElementById('searchInput').focus({ preventScroll: true });
+    }
+
+    function courseUrl(code) {
+      return baseUrl + '?page=course&code=' + encodeURIComponent(code);
+    }
+
+    function durationLabel(v) {
+      return v === '全' ? '全學年' : v === '半' ? '單學期' : (v || '—');
+    }
+
+    function loadCourses() {
+      App.run('getCourses', [], function (data) {
+          allCourses = Array.isArray(data) ? data : [];
+          document.getElementById('loading').style.display = 'none';
+          document.getElementById('courseTable').style.display = 'table';
+
+          document.getElementById('totalCount').textContent = allCourses.length;
+          document.getElementById('requiredCount').textContent =
+            allCourses.filter(function (c) { return c.requirement.indexOf('必修') !== -1; }).length;
+          document.getElementById('electiveCount').textContent =
+            allCourses.filter(function (c) { return c.requirement.indexOf('選修') !== -1; }).length;
+
+          addOptions('requirementFilter', allCourses.map(function (c) { return c.requirement; }), String);
+          addOptions('durationFilter', allCourses.map(function (c) { return c.duration; }), durationLabel);
+          renderCourses();
+        }, function (err) {
+          document.getElementById('loading').style.display = 'none';
+          var box = document.getElementById('error');
+          box.className = 'message error';
+          box.textContent = '資料載入失敗，請重新整理頁面。若問題持續，請到意見箱回報。（' + err.message + '）';
+          document.getElementById('resultCount').textContent = '';
+        });
+    }
+
+    function addOptions(id, values, label) {
+      var select = document.getElementById(id);
+      values.filter(function (v, i, arr) { return v && arr.indexOf(v) === i; })
+        .forEach(function (v) {
+          var opt = document.createElement('option');
+          opt.value = v;
+          opt.textContent = label(v);
+          select.appendChild(opt);
+        });
+    }
+
+    function renderCourses() {
+      var keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+      var requirement = document.getElementById('requirementFilter').value;
+      var duration = document.getElementById('durationFilter').value;
+
+      var filtered = allCourses.filter(function (c) {
+        var text = [c.courseCode, c.courseName, c.courseNameEn].join(' ').toLowerCase();
+        return (!keyword || text.indexOf(keyword) !== -1) &&
+          (!requirement || c.requirement === requirement) &&
+          (!duration || c.duration === duration);
+      });
+
+      document.getElementById('resultCount').textContent =
+        '共 ' + allCourses.length + ' 門課程' +
+        (filtered.length !== allCourses.length ? '，顯示 ' + filtered.length + ' 門' : '');
+
+      document.getElementById('courseBody').innerHTML = filtered.map(function (c) {
+        var url = escapeHTML(courseUrl(c.courseCode));
+        var elective = c.requirement.indexOf('選修') !== -1 ? ' elective' : '';
+        return '<tr data-url="' + url + '">' +
+          '<td class="course-code">' + escapeHTML(c.courseCode) + '</td>' +
+          '<td><a class="course-link" href="' + url + '">' + escapeHTML(c.courseName) + '</a>' +
+            (c.courseNameEn ? '<div class="english-name">' + escapeHTML(c.courseNameEn) + '</div>' : '') +
+          '</td>' +
+          '<td><span class="tag' + elective + '">' + escapeHTML(c.requirement) + '</span></td>' +
+          '<td class="col-extra num">' + escapeHTML(durationLabel(c.duration)) + '</td>' +
+          '<td class="col-extra num">' + escapeHTML(c.fallCredits) + '／' + escapeHTML(c.springCredits) + '</td>' +
+          '<td class="col-extra num">' + escapeHTML(c.fallLectureHours) + '／' + escapeHTML(c.springLectureHours) + '</td>' +
+        '</tr>';
+      }).join('');
+
+      var empty = document.getElementById('empty');
+      if (filtered.length === 0) {
+        var kw = document.getElementById('searchInput').value.trim();
+        empty.innerHTML = keyword
+          ? '<div class="state-title">找不到符合「' + escapeHTML(kw) + '」的課程。</div>' +
+            '請換個關鍵字，或確認科目代碼是否正確。如果這門課還沒收錄，歡迎到<a href="' +
+            escapeHTML(baseUrl) + '?page=feedback">意見箱</a>告訴我們。'
+          : allCourses.length === 0 ? '目前還沒有課程資料。' : '沒有符合篩選條件的課程。';
+        empty.style.display = 'block';
+      } else {
+        empty.style.display = 'none';
+      }
+    }
+
+    // 整列可點擊
+    document.getElementById('courseBody').addEventListener('click', function (e) {
+      if (e.target.closest('a')) return;
+      var row = e.target.closest('tr[data-url]');
+      if (row) window.top.location.href = row.getAttribute('data-url');
+    });
+
+    document.getElementById('searchInput').addEventListener('input', renderCourses);
+    document.getElementById('requirementFilter').addEventListener('change', renderCourses);
+    document.getElementById('durationFilter').addEventListener('change', renderCourses);
+    window.addEventListener('load', function () {
+      loadCourses();
+      if (initialView === 'courses') scrollToCourses();
+    });
+  </script>
+</body>
+</html>

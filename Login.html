@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>登入｜Past Exams of NTNU Math</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <style>
+    .auth-hero { background: var(--navy); color: #fff; text-align: center; padding: 48px 20px 56px; }
+    .auth-hero h1 { font-size: clamp(26px, 4.5vw, 38px); margin: 0 0 10px; }
+    .auth-hero p { color: #CBD5E8; margin: 0 auto; max-width: 560px; font-size: 14px; }
+    main.auth { max-width: 440px; margin-top: -28px; position: relative; }
+    .switch { display: flex; background: var(--soft); border-radius: 10px; padding: 4px; margin-bottom: 22px; }
+    .switch button {
+      flex: 1; border: 0; background: transparent; padding: 9px; border-radius: 8px;
+      font-size: 14px; font-weight: 650; color: #64748b; cursor: pointer; font-family: inherit;
+    }
+    .switch button.active { background: #fff; color: var(--navy); box-shadow: 0 1px 3px rgba(15,23,42,.08); }
+  </style>
+</head>
+<body data-base-url="<?= webAppUrl ?>" data-public="1">
+  <section class="auth-hero">
+    <h1>Past Exams of NTNU Math</h1>
+    <p>此網站為學長姐收集之考古題彙編，為學術研究用途。<br>請維持老師的智慧財產權以及本網站的隱私性，切勿外傳。</p>
+  </section>
+
+  <main class="auth">
+    <div class="card">
+      <div class="switch">
+        <button type="button" id="tabLogin" class="active">登入</button>
+        <button type="button" id="tabRegister">註冊</button>
+      </div>
+
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="loginUser">帳號</label>
+          <input id="loginUser" autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="loginPass">密碼</label>
+          <input id="loginPass" type="password" autocomplete="current-password">
+        </div>
+        <button class="btn block" type="submit" id="loginBtn">登入</button>
+      </form>
+
+      <form id="registerForm" novalidate style="display:none">
+        <div class="field">
+          <label for="regUser">帳號 <span class="req">*</span></label>
+          <input id="regUser" autocomplete="username" maxlength="30">
+          <div class="hint">4–30 個英文字母、數字或 _ . -，登入時使用。</div>
+        </div>
+        <div class="field">
+          <label for="regName">顯示名稱 <span class="req">*</span></label>
+          <input id="regName" maxlength="30">
+          <div class="hint">會顯示在右上角，可以用暱稱。</div>
+        </div>
+        <div class="field">
+          <label for="regPass">密碼 <span class="req">*</span></label>
+          <input id="regPass" type="password" autocomplete="new-password">
+          <div class="hint">至少 8 個字元，請不要和其他網站使用相同密碼。</div>
+        </div>
+        <div class="field">
+          <label for="regInvite">邀請碼 <span class="req">*</span></label>
+          <input id="regInvite" autocomplete="off">
+          <div class="hint">請向系上同學或管理者索取。</div>
+        </div>
+        <button class="btn block" type="submit" id="registerBtn">註冊並登入</button>
+      </form>
+
+      <div id="message" class="message"></div>
+    </div>
+  </main>
+
+  <script src="assets/app.js"></script>
+
+  <script>
+    var message = document.getElementById('message');
+    var loginForm = document.getElementById('loginForm');
+    var registerForm = document.getElementById('registerForm');
+
+    // 已登入就直接回首頁
+    if (localStorage.getItem('nmaToken')) {
+      google.script.run
+        .withSuccessHandler(function () { App.go('', '登入成功'); })
+        .withFailureHandler(function () { localStorage.removeItem('nmaToken'); })
+        .whoAmI(localStorage.getItem('nmaToken'));
+    }
+
+    function show(text) {
+      message.textContent = text;
+      message.className = text ? 'message error' : 'message';
+    }
+
+    function switchTo(register) {
+      document.getElementById('tabLogin').classList.toggle('active', !register);
+      document.getElementById('tabRegister').classList.toggle('active', register);
+      loginForm.style.display = register ? 'none' : 'block';
+      registerForm.style.display = register ? 'block' : 'none';
+      show('');
+    }
+    document.getElementById('tabLogin').addEventListener('click', function () { switchTo(false); });
+    document.getElementById('tabRegister').addEventListener('click', function () { switchTo(true); });
+
+    function done(res) {
+      localStorage.setItem('nmaToken', res.token);
+      localStorage.setItem('nmaName', res.displayName);
+      App.go('', '登入成功');
+    }
+
+    function busy(btn, on, label) {
+      btn.disabled = on;
+      btn.textContent = on ? '處理中…' : label;
+    }
+
+    loginForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('loginBtn');
+      var username = document.getElementById('loginUser').value.trim();
+      var password = document.getElementById('loginPass').value;
+      if (!username || !password) { show('請輸入帳號及密碼。'); return; }
+      busy(btn, true);
+      google.script.run
+        .withSuccessHandler(done)
+        .withFailureHandler(function (err) { busy(btn, false, '登入'); show(err.message); })
+        .loginUser({ username: username, password: password });
+    });
+
+    registerForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('registerBtn');
+      var payload = {
+        username: document.getElementById('regUser').value.trim(),
+        displayName: document.getElementById('regName').value.trim(),
+        password: document.getElementById('regPass').value,
+        inviteCode: document.getElementById('regInvite').value.trim()
+      };
+      if (!payload.username || !payload.displayName || !payload.password || !payload.inviteCode) {
+        show('請填寫所有欄位。');
+        return;
+      }
+      busy(btn, true);
+      google.script.run
+        .withSuccessHandler(done)
+        .withFailureHandler(function (err) { busy(btn, false, '註冊並登入'); show(err.message); })
+        .registerUser(payload);
+    });
+  </script>
+</body>
+</html>

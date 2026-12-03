@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>上傳考古題｜NTNU Math Archive</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <style>
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+    .step { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 14px; font-size: 13px; }
+    .step b { display: block; color: var(--navy); font-size: 12px; margin-bottom: 2px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .upload-area { padding: 22px 18px; border: 2px dashed #cbd5e1; border-radius: 12px; background: #fafbfe; }
+    .upload-area input { border: none; padding: 6px 0; background: transparent; box-shadow: none; }
+    .rules { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 12px; }
+    .file-name { margin-top: 8px; color: var(--green); font-size: 13px; word-break: break-all; }
+    @media (max-width: 600px) {
+      .steps { grid-template-columns: 1fr; }
+      .row { grid-template-columns: 1fr; gap: 0; }
+    }
+  </style>
+</head>
+<body data-base-url="<?= webAppUrl ?>" data-course-code="<?= courseCode ?>" data-view="<?= view ?>">
+
+  <main class="narrow">
+    <h1 class="page-title" style="margin-bottom:20px">上傳考古題</h1>
+
+    <div class="steps">
+      <div class="step"><b>1</b>填寫資料並選擇 PDF</div>
+      <div class="step"><b>2</b>上傳後立即公開</div>
+      <div class="step"><b>3</b>管理者會不定期檢查</div>
+    </div>
+
+    <div class="notice">
+      上傳前請確認：檔案清楚完整、已遮蓋姓名與學號等個人資訊、與課程頁面上現有的考題不重複。不清楚、重複或不適合公開的檔案，管理者會下架。
+    </div>
+
+    <div class="card">
+      <form id="form" novalidate>
+        <div class="field">
+          <label for="course">課程 <span class="req">*</span></label>
+          <select id="course" required><option value="">載入中…</option></select>
+          <div class="hint">找不到課程？可以先到<a href="<?= webAppUrl ?>?view=courses">課程資料庫</a>確認。</div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="academicYear">學年度 <span class="req">*</span></label>
+            <select id="academicYear" required><option value="">請選擇</option></select>
+            <div class="hint">請選考試當時的學年度（民國年）。</div>
+          </div>
+          <div class="field">
+            <label for="semester">學期 <span class="req">*</span></label>
+            <select id="semester" required>
+              <option value="">請選擇</option>
+              <option value="上學期">上學期</option>
+              <option value="下學期">下學期</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="examType">考試類型 <span class="req">*</span></label>
+          <select id="examType" required>
+            <option value="">請選擇</option>
+            <option value="期中考">期中考</option>
+            <option value="期末考">期末考</option>
+            <option value="小考">小考</option>
+            <option value="其他">其他</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="professor">授課教師（選填）</label>
+          <select id="professor"><option value="">不確定／不記得</option></select>
+          <input id="professorOther" maxlength="30" placeholder="請輸入老師姓名" style="display:none;margin-top:8px">
+          <div class="hint">標上老師後，同學可以在課程頁依老師篩選考題。</div>
+        </div>
+
+        <div class="field">
+          <label for="file">考題檔案 <span class="req">*</span></label>
+          <div class="upload-area">
+            <input type="file" id="file" accept=".pdf,application/pdf" required>
+            <div id="fileName" class="file-name"></div>
+            <ul class="rules">
+              <li>只接受 PDF 檔，大小上限 25 MB。</li>
+              <li>請確認頁面完整、字跡清楚；多頁考卷請合併成一個檔案。</li>
+              <li>上傳前請遮蓋姓名、學號等個人資訊。</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="notes">備註（選填）</label>
+          <textarea id="notes" maxlength="1000" placeholder="例如：只有第一頁、附有手寫解答等"></textarea>
+        </div>
+
+        <button type="submit" class="btn block" id="submitBtn">上傳</button>
+        <div id="message" class="message"></div>
+      </form>
+
+      <div id="done" style="display:none">
+        <div class="message success">
+          <strong>上傳完成，謝謝你！</strong>
+          這份考題已經出現在課程頁面，其他同學現在就能下載。
+        </div>
+        <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+          <a class="btn" id="courseLink" href="#">前往課程頁面</a>
+          <button class="btn light" type="button" id="againBtn">繼續上傳</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/app.js"></script>
+
+  <script>
+    var MAX_FILE_SIZE = 25 * 1024 * 1024;
+    var presetCode = document.body.dataset.courseCode;
+
+    var form = document.getElementById('form');
+    var courseSelect = document.getElementById('course');
+    var yearSelect = document.getElementById('academicYear');
+    var fileInput = document.getElementById('file');
+    var fileName = document.getElementById('fileName');
+    var submitBtn = document.getElementById('submitBtn');
+    var message = document.getElementById('message');
+
+    function showMessage(html) {
+      message.innerHTML = html;
+      message.className = 'message error';
+    }
+    function hideMessage() {
+      message.innerHTML = '';
+      message.className = 'message';
+    }
+
+    // 學年度：從今年往回列到 90 學年度
+    (function () {
+      var now = new Date();
+      var current = now.getFullYear() - 1911 - (now.getMonth() < 7 ? 1 : 0);
+      for (var y = current; y >= 90; y--) {
+        var opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = y + ' 學年度';
+        yearSelect.appendChild(opt);
+      }
+    })();
+
+    App.run('getCourses', [], function (courses) {
+        courseSelect.innerHTML = '<option value="">請選擇課程</option>';
+        courses.forEach(function (c) {
+          var opt = document.createElement('option');
+          opt.value = c.courseCode;
+          opt.textContent = c.courseName + '（' + c.courseCode + '）';
+          courseSelect.appendChild(opt);
+        });
+        if (presetCode) courseSelect.value = presetCode;
+      }, function (err) {
+        courseSelect.innerHTML = '<option value="">課程資料載入失敗</option>';
+        showMessage('資料載入失敗，請重新整理頁面。（' + escapeHTML(err.message) + '）');
+      });
+
+    // 授課教師下拉選單：系上老師名單＋「其他（自行輸入）」
+    var professorSelect = document.getElementById('professor');
+    var professorOther = document.getElementById('professorOther');
+    App.run('getProfessors', [], function (names) {
+      (names || []).forEach(function (n) {
+        var opt = document.createElement('option');
+        opt.value = n;
+        opt.textContent = n;
+        professorSelect.appendChild(opt);
+      });
+      var other = document.createElement('option');
+      other.value = '__other__';
+      other.textContent = '其他（自行輸入）';
+      professorSelect.appendChild(other);
+    }, function () { /* 名單載入失敗時仍可上傳，只是不能選老師 */ });
+    professorSelect.addEventListener('change', function () {
+      var isOther = professorSelect.value === '__other__';
+      professorOther.style.display = isOther ? 'block' : 'none';
+      if (isOther) professorOther.focus();
+    });
+    function selectedProfessor() {
+      return professorSelect.value === '__other__' ? professorOther.value.trim() : professorSelect.value;
+    }
+
+    fileInput.addEventListener('change', function () {
+      var file = fileInput.files[0];
+      fileName.textContent = '';
+      if (!file) return;
+      if (!/\.pdf$/i.test(file.name)) {
+        fileInput.value = '';
+        showMessage('只能上傳 PDF 檔案');
+        return;
+      }
+      if (file.size > MAX_FILE_SIZE) {
+        fileInput.value = '';
+        showMessage('檔案超過 25 MB，請壓縮後再上傳');
+        return;
+      }
+      fileName.textContent = '✓ ' + file.name + '（' + (file.size / 1024 / 1024).toFixed(2) + ' MB）';
+      hideMessage();
+    });
+
+    function setBusy(busy) {
+      submitBtn.disabled = busy;
+      submitBtn.textContent = busy ? '上傳中，請稍候，請勿關閉頁面…' : '上傳';
+    }
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      hideMessage();
+
+      var missing = ['course', 'academicYear', 'semester', 'examType'].filter(function (id) {
+        return !document.getElementById(id).value;
+      });
+      if (missing.length) {
+        showMessage('請填寫所有必填欄位。');
+        document.getElementById(missing[0]).focus();
+        return;
+      }
+      var file = fileInput.files[0];
+      if (!file) { showMessage('請選擇要上傳的檔案'); return; }
+
+      setBusy(true);
+      var sizeMB = file.size / 1024 / 1024;
+      var p = App.progress('上傳考題（' + sizeMB.toFixed(1) + ' MB）');
+      p.set(0, '正在讀取檔案');
+      var reader = new FileReader();
+      reader.onprogress = function (e) {
+        if (e.lengthComputable) p.set(e.loaded / e.total * 10, '正在讀取檔案');
+      };
+      reader.onload = function () {
+        p.wait(95, 4 + sizeMB * 1.5, '正在上傳並儲存');
+        var uploadedCourse = courseSelect.value;
+        App.run('uploadExam', [{
+          courseCode: courseSelect.value,
+          academicYear: yearSelect.value,
+          semester: document.getElementById('semester').value,
+          examType: document.getElementById('examType').value,
+          professor: selectedProfessor(),
+          fileName: file.name,
+          fileData: String(reader.result).split(',')[1],
+          notes: document.getElementById('notes').value.trim()
+        }], function () {
+            p.done('上傳完成');
+            setBusy(false);
+            document.getElementById('courseLink').href =
+              App.base + '?page=course&code=' + encodeURIComponent(uploadedCourse);
+            form.style.display = 'none';
+            document.getElementById('done').style.display = 'block';
+            window.scrollTo(0, 0);
+          }, function (err) {
+            p.fail();
+            setBusy(false);
+            showMessage('<strong>上傳沒有完成</strong>' + escapeHTML(err.message) +
+              '<br>請確認資料後再試一次；若持續失敗，請到<a href="' + escapeHTML(document.body.dataset.baseUrl) + '?page=feedback">意見箱</a>回報。');
+          });
+      };
+      reader.onerror = function () {
+        p.fail();
+        setBusy(false);
+        showMessage('檔案讀取失敗，請重新選擇。');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('againBtn').addEventListener('click', function () {
+      var keepCourse = courseSelect.value;
+      form.reset();
+      courseSelect.value = keepCourse;
+      fileName.textContent = '';
+      professorOther.style.display = 'none';
+      form.style.display = 'block';
+      document.getElementById('done').style.display = 'none';
+    });
+  </script>
+</body>
+</html>

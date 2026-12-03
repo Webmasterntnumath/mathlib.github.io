@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>意見箱｜NTNU Math Archive</title>
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-base-url="<?= webAppUrl ?>" data-course-code="<?= courseCode ?>">
+
+  <main class="narrow">
+    <h1 class="page-title">意見箱</h1>
+    <p class="page-intro">
+      發現資料錯誤、檔案無法開啟，或對網站有任何想法，都歡迎留言。管理者會定期查看，作為之後調整的參考。
+    </p>
+
+    <div class="card">
+      <form id="form" novalidate>
+        <div class="field">
+          <label for="type">意見類型 <span class="req">*</span></label>
+          <select id="type" required>
+            <option value="">請選擇</option>
+            <option>課程資料有誤</option>
+            <option>檔案無法開啟</option>
+            <option>希望新增課程</option>
+            <option>功能或介面建議</option>
+            <option>想協助整理資料</option>
+            <option>其他</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="course">相關課程（選填）</label>
+          <input id="course" maxlength="100" placeholder="科目代碼或課程名稱">
+        </div>
+
+        <div class="field">
+          <label for="content">內容 <span class="req">*</span></label>
+          <textarea id="content" maxlength="2000" required
+            placeholder="請簡單描述狀況，例如哪一門課、哪一份檔案，發生了什麼問題。"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="contact">聯絡方式（選填）</label>
+          <input id="contact" maxlength="200" placeholder="Email">
+          <div class="hint">希望收到回覆，或願意協助整理資料的話，可以留下 Email。</div>
+        </div>
+
+        <button class="btn block" type="submit" id="submitBtn">送出</button>
+        <div id="message" class="message"></div>
+      </form>
+    </div>
+  </main>
+
+  <script src="assets/app.js"></script>
+
+  <script>
+    var form = document.getElementById('form');
+    var btn = document.getElementById('submitBtn');
+    var message = document.getElementById('message');
+    var preset = document.body.dataset.courseCode;
+    if (preset) document.getElementById('course').value = preset;
+
+    function show(text, type) {
+      message.textContent = text;
+      message.className = 'message ' + type;
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var type = document.getElementById('type').value;
+      var content = document.getElementById('content').value.trim();
+      if (!type) { show('請選擇意見類型。', 'error'); return; }
+      if (!content) { show('請填寫內容。', 'error'); return; }
+
+      btn.disabled = true;
+      btn.textContent = '送出中…';
+      App.run('submitFeedback', [{
+        type: type,
+        course: document.getElementById('course').value,
+        content: content,
+        contact: document.getElementById('contact').value
+      }], function () {
+          btn.disabled = false;
+          btn.textContent = '送出';
+          form.reset();
+          show('已收到你的意見，謝謝！', 'success');
+        }, function (err) {
+          btn.disabled = false;
+          btn.textContent = '送出';
+          show('送出失敗，請稍後再試一次。（' + err.message + '）', 'error');
+        });
+    });
+  </script>
+</body>
+</html>
